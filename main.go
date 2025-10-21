@@ -24,10 +24,9 @@ type BrowserAgent struct {
 }
 
 type PageState struct {
-	URL        string    `json:"url"`
-	Title      string    `json:"title"`
-	Elements   []Element `json:"elements"`
-	Screenshot string    `json:"screenshot"` // base64
+	URL      string    `json:"url"`
+	Title    string    `json:"title"`
+	Elements []Element `json:"elements"`
 }
 
 type Element struct {
@@ -97,6 +96,7 @@ func (ba *BrowserAgent) GetPageState() (*PageState, error) {
 	if err != nil {
 		return nil, err
 	}
+	fmt.Println("все элементы страницы ", elements)
 
 	var pageElements []Element
 	for _, element := range elements {
@@ -123,17 +123,10 @@ func (ba *BrowserAgent) GetPageState() (*PageState, error) {
 		})
 	}
 
-	// Делаем скриншот
-	screenshot, err := ba.page.Screenshot()
-	if err != nil {
-		return nil, err
-	}
-
 	return &PageState{
-		URL:        url,
-		Title:      title,
-		Elements:   pageElements,
-		Screenshot: string(screenshot),
+		URL:      url,
+		Title:    title,
+		Elements: pageElements,
 	}, nil
 }
 
@@ -160,7 +153,7 @@ func (ba *BrowserAgent) DecideNextAction(task string, state *PageState) (*Action
 - type: Ввести текст в поле (указать селектор и текст)
 - navigate: Перейти по URL (указать URL)
 - wait: Подождать (2 секунды)
-- finish: Задача завершена
+- finish: Задача завершена (Заданное действие уже выполнено)
 
 Формат ответа JSON:
 {
@@ -262,7 +255,7 @@ func (ba *BrowserAgent) ExecuteAction(action *Action) error {
 func (ba *BrowserAgent) RunTask(task string) error {
 	fmt.Printf("Начинаем выполнение задачи: %s\n", task)
 
-	maxSteps := 2
+	maxSteps := 5
 	for step := range maxSteps {
 		fmt.Printf("\n--- Шаг %d ---\n", step+1)
 
