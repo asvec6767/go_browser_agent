@@ -92,18 +92,22 @@ func (ba *BrowserAgent) GetPageState() (*PageState, error) {
 	}
 
 	// Получаем интерактивные элементы
-	elements, err := ba.page.QuerySelectorAll("button, input, textarea, a, [role='button'], [onclick]")
+	elements, err := ba.page.QuerySelectorAll("button, input, textarea, a, span, [role='button'], [onclick]")
 	if err != nil {
 		return nil, err
 	}
-	fmt.Println("все элементы страницы ", elements)
+	// fmt.Println("все элементы страницы ", elements)
 
 	var pageElements []Element
 	for _, element := range elements {
+		if len(pageElements) >= 200 {
+			break
+		}
+
 		tagName, _ := element.GetAttribute("tagName")
 		elementType, _ := element.GetAttribute("type")
 		id, _ := element.GetAttribute("id")
-		classAttr, _ := element.GetAttribute("class")
+		// classAttr, _ := element.GetAttribute("class")
 
 		textContent, err := element.TextContent()
 		if err != nil {
@@ -114,14 +118,16 @@ func (ba *BrowserAgent) GetPageState() (*PageState, error) {
 		selector := ba.getElementSelector(element)
 
 		pageElements = append(pageElements, Element{
-			TagName:  strings.ToLower(tagName),
-			Text:     strings.TrimSpace(textContent),
-			Type:     elementType,
-			ID:       id,
-			Classes:  strings.Split(classAttr, " "),
+			TagName: strings.ToLower(tagName),
+			Text:    strings.TrimSpace(textContent),
+			Type:    elementType,
+			ID:      id,
+			// Classes:  strings.Split(classAttr, " "),
 			Selector: selector,
 		})
 	}
+
+	// fmt.Println("длина1массива", len(pageElements))
 
 	return &PageState{
 		URL:      url,
@@ -177,7 +183,7 @@ URL: %s
 Доступные элементы:
 %s
 
-Какое следующее действие выполнить?`, task, state.URL, state.Title, string(stateJSON))
+Какое следующее действие выполнить?`, task, state.URL, state.Title, strings.Trim(string(stateJSON), " "))
 
 	resp, err := ba.openaiClient.CreateChatCompletion(
 		ba.context,
@@ -261,7 +267,7 @@ func (ba *BrowserAgent) RunTask(task string) error {
 
 		// 1. Получаем текущее состояние
 		state, err := ba.GetPageState()
-		fmt.Println("текущее состояние", state)
+		// fmt.Println("текущее состояние", state)
 		if err != nil {
 			return err
 		}
